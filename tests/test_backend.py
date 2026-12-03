@@ -79,6 +79,15 @@ def test_build_pod_manifest_sets_cpu_when_asked():
     assert resources == {"requests": {"cpu": "4"}, "limits": {"cpu": "4"}}
 
 
+def test_build_pod_manifest_sets_env():
+    options = RunOptions(image="alpine", env={"IOC_NAME": "bl07b-ioc-01", "E": ""})
+    _, manifest, _ = build_pod_manifest(options, _log)
+    assert manifest["spec"]["containers"][0]["env"] == [
+        {"name": "IOC_NAME", "value": "bl07b-ioc-01"},
+        {"name": "E", "value": ""},
+    ]
+
+
 def test_build_pod_manifest_leaves_cpu_to_the_cluster_by_default():
     _, manifest, _ = build_pod_manifest(RunOptions(image="alpine"), _log)
     assert "resources" not in manifest["spec"]["containers"][0]

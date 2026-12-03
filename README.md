@@ -40,6 +40,12 @@ as docker does. docker's SELinux (`:z`, `:Z`), mount-propagation and
 consistency (`:cached`, `:delegated`, `:consistent`) options are accepted and
 ignored; any other option is an error.
 
+Set environment variables in the container, as docker does (a bare `-e KEY`
+passes on the value `KEY` has where kodman runs):
+```
+kodman run -e GREETING=Mellon --rm ubuntu bash -c 'echo $GREETING'
+```
+
 Ask for CPU, for work that needs more than the namespace hands out by default:
 ```
 kodman run --cpus 4 --rm ubuntu nproc

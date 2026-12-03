@@ -38,6 +38,7 @@ class RunOptions:
     volumes: list[str] = field(default_factory=lambda: [])
     service_account: str = field(default_factory=lambda: "")
     cpus: str = field(default_factory=lambda: "")
+    env: dict[str, str] = field(default_factory=dict)
     timeout: float = DEFAULT_RUN_TIMEOUT_SECONDS
 
     def __hash__(self):
@@ -201,6 +202,11 @@ def build_pod_manifest(
 
     if options.args:
         pod_manifest["spec"]["containers"][0]["args"] = options.args
+
+    if options.env:
+        pod_manifest["spec"]["containers"][0]["env"] = [
+            {"name": name, "value": value} for name, value in options.env.items()
+        ]
 
     if options.service_account:
         log.debug(f"Using serviceAccountNam: '{options.service_account}'")

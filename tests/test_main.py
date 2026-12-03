@@ -102,6 +102,27 @@ def test_args_reach_the_backend():
     assert ctx.options.cpus == "4"
 
 
+def test_env_reaches_the_backend(monkeypatch):
+    class Recorder(FakeBackend):
+        def run(self, options):
+            self.options = options
+            return super().run(options)
+
+    monkeypatch.setenv("KODMAN_TEST_SET", "from-host")
+    monkeypatch.delenv("KODMAN_TEST_UNSET", raising=False)
+    ctx = Recorder()
+    extra = ["-e", "A=1", "--env", "B=x=y", "-e", "C="]
+    extra += ["-e", "KODMAN_TEST_SET", "-e", "KODMAN_TEST_UNSET"]
+    RunCommand().do(_args(rm=True, extra=extra), ctx, _ENV, _log)
+    # as docker: a bare KEY takes the host's value, or is left out if unset
+    assert ctx.options.env == {
+        "A": "1",
+        "B": "x=y",
+        "C": "",
+        "KODMAN_TEST_SET": "from-host",
+    }
+
+
 def test_interrupted_run_removes_pod_without_rm():
     # A pod left running by a killed client keeps burning CPU, and k8s has no
     # way to stop one short of deleting it.
