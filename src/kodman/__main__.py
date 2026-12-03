@@ -1,4 +1,5 @@
 import argparse
+import os
 import signal
 import sys
 
@@ -64,6 +65,18 @@ def volume_spec(value: str) -> str:
     return value
 
 
+def env_spec(value: str) -> tuple[str, str | None]:
+    """argparse ``type`` for ``-e``: ``KEY=VALUE``, or ``KEY`` as docker reads it.
+
+    A bare ``KEY`` takes its value from this process's environment, and is
+    ``None`` (left out of the container) when it is not set here.
+    """
+    name, sep, val = value.partition("=")
+    if not name:
+        raise argparse.ArgumentTypeError(f"Invalid environment variable: {value}")
+    return name, val if sep else os.environ.get(name)
+
+
 @engine.add_command
 class Run(Command):
     def add(self, parser):
@@ -87,6 +100,14 @@ class Run(Command):
             "OPTIONS 'ro' mounts it read-only; SELinux (z, Z), propagation and "
             "consistency (cached, delegated, consistent) options are accepted "
             "and ignored",
+        )
+        parser_run.add_argument(
+            "--env",
+            "-e",
+            type=env_spec,
+            action="append",
+            help="Set an environment variable in the container: KEY=VALUE, or "
+            "KEY to pass on the value it has here (left unset if it has none)",
         )
         parser_run.add_argument(
             "--cpus",
@@ -131,6 +152,7 @@ class Run(Command):
             volumes=args.volume,
             service_account=service_a if service_a else "",
             cpus=args.cpus if args.cpus else "",
+            env=dict(e for e in args.env or [] if e[1] is not None),
             timeout=DEFAULT_RUN_TIMEOUT_SECONDS if timeout is None else timeout,
         )
 
